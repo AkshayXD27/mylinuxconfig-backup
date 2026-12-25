@@ -1,4 +1,4 @@
-# Setup Backup — Arch + Hyprland + Serpantinum + Terminal/Kitty
+# Setup Backup — Arch + Hyprland + Serpantinum + Terminal
 
 Snapshot of every configuration file created or modified during this session, plus notes on why each change was made and how to restore it.
 
@@ -10,12 +10,14 @@ Snapshot of every configuration file created or modified during this session, pl
 Two copies of every file are included:
 
 - `copies/` — flat, plainly named copies for easy browsing:
-  `monitors.lua`, `hypr-autofit-monitor`, `bashrc`, `kitty.conf`, `fastfetch-config.jsonc`, `arch_badge.txt`, `fish-config.fish`, `starship.toml`
+  `monitors.lua`, `windowrules.lua`, `hyprland.lua`, `hypr-autofit-monitor`, `bashrc`, `kitty.conf`, `fastfetch-config.jsonc`, `arch_badge.txt`, `fish-config.fish`, `starship.toml`
 - Mirrored paths at the root of this folder (e.g. `.config/kitty/kitty.conf`, `.local/bin/hypr-autofit-monitor`) matching `~/` for direct `cp` restore.
 
 | Backup file | Live location | Status |
 | --- | --- | --- |
 | `.config/hypr/config/monitors.lua` | `~/.config/hypr/config/monitors.lua` | modified |
+| `.config/hypr/config/windowrules.lua` | `~/.config/hypr/config/windowrules.lua` | created (VS Code transparency) |
+| `.config/hypr/hyprland.lua` | `~/.config/hypr/hyprland.lua` | modified (loads windowrules) |
 | `.local/bin/hypr-autofit-monitor` | `~/.local/bin/hypr-autofit-monitor` | created (executable) |
 | `.config/kitty/kitty.conf` | `~/.config/kitty/kitty.conf` | modified |
 | `.config/fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` | created |
@@ -76,6 +78,17 @@ Two copies of every file are included:
   - `hide_window_decorations yes`, `confirm_os_window_close 0`, `remember_window_size no`, `scrollback_lines 2000`, `wheel_scroll_min_lines 1`, `enable_audio_bell no`, `cursor_trail 1`
   - The `# >>> serpantinum theme >>>` include of `themes/serpantinum.conf` was preserved unchanged.
 - Hyprland's compositor blur (`decoration.blur` in `settings.lua`) was already enabled; no Hyprland decoration settings were changed.
+
+## 5. VS Code / Code - OSS transparency
+
+- **`~/.config/hypr/config/windowrules.lua`** (new), loaded from `~/.config/hypr/hyprland.lua`:
+  ```lua
+  hl.window_rule({
+    match = { class = "^(code|code-oss|Code)$" },
+    opacity = "0.57 override 0.57 override",
+  })
+  ```
+  This uses Hyprland's compositor opacity rule (VS Code has no built-in Linux opacity setting), matching Kitty's `0.57`. Verified the window class is `code-oss` (`StartupWMClass=code-oss`), `hyprctl configerrors` is empty, and the `override` flag makes it absolute rather than multiplied by global opacity. Adjust the two `0.57` values if you want VS Code slightly more readable than Kitty.
 
 ## Verification performed
 - `hyprctl monitors`, `hyprctl configerrors`, `hyprctl layers` (wallpaper-bg on both outputs)
