@@ -33,7 +33,7 @@ Two copies of every file are included:
 ### Changes
 - **`~/.config/hypr/config/monitors.lua`** — explicit rules replacing `preferred`:
   - `eDP-1` (KDC laptop): `1920x1080@60`, `0x0`, scale `1.0`
-  - `HDMI-A-1` (Acer KG241Q S): `1920x1080@120`, `1920x0`, scale `1.0`
+  - `HDMI-A-1` (Monitor): `1920x1080@120`, `1920x0`, scale `1.0`
   - `hl.on("monitor.added", ...)` and `hl.on("hyprland.start", ...)` invoke `~/.local/bin/hypr-autofit-monitor <name>`.
 - **`~/.local/bin/hypr-autofit-monitor`** (new) — on any new/unknown output:
   - reads native resolution from EDID (`/sys/class/drm/card*-<OUTPUT>/edid`) so a 1080p panel advertising 4K stays at 1080p,
