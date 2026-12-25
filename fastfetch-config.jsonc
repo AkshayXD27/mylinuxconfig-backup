@@ -1,0 +1,45 @@
+// Arch logo + system info, styled to match the Serpantinum Obsidian palette.
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "~/.config/fastfetch/arch_badge.txt",
+        "type": "file",
+        "position": "left",
+        "padding": {
+            "right": 2
+        },
+        "color": {
+            "1": "1;38;2;14;116;205",
+            "2": "1;38;2;23;147;209",
+            "3": "1;38;2;117;207;247",
+            "4": "1;38;2;220;245;255",
+            "5": "2;38;2;120;170;205"
+        }
+    },
+    "display": {
+        "separator": "  ",
+        "color": {
+            "title": "#e0e0e0",
+            "keys": "#1793D1",
+            "separator": "#5a5a5a",
+            "output": "#e0e0e0"
+        }
+    },
+    "modules": [
+        "title",
+        "separator",
+        { "type": "os", "key": "OS     " },
+        { "type": "host", "key": "Host   " },
+        { "type": "kernel", "key": "Kernel " },
+        { "type": "uptime", "key": "Uptime " },
+        { "type": "shell", "key": "Shell  " },
+        { "type": "wm", "key": "WM     " },
+        { "type": "display", "key": "Display" },
+        { "type": "cpu", "key": "CPU    ", "showPeCoreCount": true },
+        { "type": "gpu", "key": "GPU    " },
+        { "type": "memory", "key": "RAM    " },
+        { "type": "swap", "key": "Swap   " },
+        { "type": "disk", "key": "Disk   ", "folders": ["/"] },
+        { "type": "battery", "key": "Battery" }
+    ]
+}

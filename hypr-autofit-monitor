@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Auto-fit a newly connected monitor: native resolution, DPI-aware scale, and current wallpaper."""
+
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+MON = sys.argv[1] if len(sys.argv) > 1 else ""
+if not MON:
+    sys.exit(0)
+
+# These already have explicit rules in ~/.config/hypr/config/monitors.lua
+EXPLICIT = {"eDP-1", "HDMI-A-1"}
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(HOME, ".cache/serpantinum/wallpaper")
+SERP = os.path.join(HOME, ".local/bin/serpantinum")
+LOG = os.path.join(HOME, ".local/state/hypr-autofit-monitor.log")
+
+
+def log(msg):
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        with open(LOG, "a") as f:
+            f.write(f"[{time.strftime('%F %T')}] {MON}: {msg}\n")
+    except OSError:
+        pass
+
+
+def run(cmd, timeout=10):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        log(f"command failed {cmd}: {e}")
+        return ""
+
+
+def monitors():
+    try:
+        return json.loads(run(["hyprctl", "-j", "monitors"]))
+    except (ValueError, TypeError):
+        return []
+
+
+def native_from_edid():
+    for path in glob.glob(f"/sys/class/drm/card*-{MON}/edid"):
+        text = run(["edid-decode", path])
+        m = re.search(r"DTD 1:\s*(\d+)x(\d+)\s+([\d.]+)\s*Hz", text)
+        if m:
+            return int(m.group(1)), int(m.group(2))
+        m = re.search(r"(\d+)x(\d+)\s+[\d.]+\s*Hz", text.split("Detailed Timing Descriptors:")[-1])
+        if m:
+            return int(m.group(1)), int(m.group(2))
+    return None
+
+
+# Wait until Hyprland has the monitor active.
+mon = None
+for _ in range(40):
+    mon = next((m for m in monitors() if m["name"] == MON), None)
+    if mon:
+        break
+    time.sleep(0.25)
+
+if not mon:
+    log("monitor not found in hyprctl monitors")
+    sys.exit(0)
+
+# 1. Resolution / refresh / scale / position for monitors without an explicit rule.
+if MON not in EXPLICIT:
+    modes = []
+    for s in mon.get("availableModes") or []:
+        m = re.match(r"(\d+)x(\d+)@([\d.]+)Hz", s)
+        if m:
+            modes.append((int(m.group(1)), int(m.group(2)), float(m.group(3))))
+
+    native = native_from_edid()
+    if native:
+        width, height = native
+    elif modes:
+        width, height = max(modes, key=lambda x: (x[0] * x[1], x[2]))[:2]
+    else:
+        width = height = 0
+
+    if width and height:
+        refresh = int(round(max((r for w, h, r in modes if w == width and h == height), default=60)))
+
+        pw, ph = mon.get("physicalWidth") or 0, mon.get("physicalHeight") or 0
+        scale = 1.0
+        if pw > 0 and ph > 0:
+            dpi = width / (pw / 25.4)
+            scale = max(1.0, min(2.0, round((dpi / 96.0) * 4) / 4))
+
+        others = [m for m in monitors() if m["name"] != MON]
+        pos_x = max((int(m["x"] + m["width"] / max(m["scale"], 0.1)) for m in others), default=0)
+
+        cur_ok = (
+            mon.get("width") == width
+            and mon.get("height") == height
+            and abs(mon.get("scale", 1) - scale) < 0.01
+            and mon.get("x") == pos_x
+            and mon.get("y") == 0
+            and abs(mon.get("refreshRate", 0) - refresh) < 1
+        )
+        if not cur_ok:
+            lua = (
+                f'hl.monitor({{ output = "{MON}", mode = "{width}x{height}@{refresh}", '
+                f'position = "{pos_x}x0", scale = {scale} }})'
+            )
+            log("apply " + lua)
+            run(["hyprctl", "repl", lua])
+            time.sleep(0.6)
+
+# 2. Wait for Serpantinum to create the wallpaper-bg layer on the new output.
+for _ in range(60):
+    try:
+        layers = json.loads(run(["hyprctl", "-j", "layers"]))
+        bg = layers.get(MON, {}).get("levels", {}).get("0", [])
+        if any(item.get("namespace") == "wallpaper-bg" for item in bg):
+            break
+    except (ValueError, TypeError, AttributeError):
+        pass
+    time.sleep(0.25)
+
+current = run([SERP, "ipc", "call", "wallpaper", "getWallpaperPath", ""])
+if not current or not os.path.isfile(current):
+    candidates = []
+    for f in glob.glob(os.path.join(CACHE, "current_*")):
+        if f.endswith("_name") or "/current_wallpaper" in f:
+            continue
+        try:
+            with open(f) as fh:
+                p = fh.read().strip()
+            if p and os.path.isfile(p):
+                candidates.append((os.path.getmtime(f), p))
+        except OSError:
+            pass
+    current = max(candidates)[1] if candidates else ""
+
+if current and os.path.isfile(current):
+    existing = run([SERP, "ipc", "call", "wallpaper", "getWallpaperPath", MON])
+    if existing != current:
+        log(f"set wallpaper {current}")
+        run([SERP, "ipc", "call", "wallpaper", "setWallpaper", MON, current, "fade"])
+else:
+    log("no wallpaper available to apply")
