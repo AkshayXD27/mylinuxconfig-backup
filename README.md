@@ -1,4 +1,4 @@
-# Setup Backup — Arch + Hyprland + Serpantinum + Terminal
+# Setup Backup — Arch + Hyprland + Serpantinum + Terminal/Kitty
 
 Snapshot of every configuration file created or modified during this session, plus notes on why each change was made and how to restore it.
 
