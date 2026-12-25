@@ -27,7 +27,7 @@ Two copies of every file are included:
 ## 1. Monitor sizing & wallpaper on hotplug
 
 ### Problem
-- A wildcard `mode = "preferred"` rule made the native 1920×1080 Acer KG241Q S (HDMI-A-1) run at 3840×2160@60, so everything looked half-size. EDID confirmed native DTD is 1920×1080@144, but this HDMI link only exposes up to 120 Hz.
+- A wildcard `mode = "preferred"` rule made the native 1920×1080 Monitor (HDMI-A-1) run at 3840×2160@60, so everything looked half-size. EDID confirmed native DTD is 1920×1080@144, but this HDMI link only exposes up to 120 Hz.
 - Serpantinum caches wallpapers per output name (`~/.cache/serpantinum/wallpaper/current_<OUTPUT>`). A newly plugged monitor had no cache entry, so its `wallpaper-bg` layer stayed blank.
 
 ### Changes
